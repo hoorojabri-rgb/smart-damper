@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>المخمد الكتلي الذكي: محاكاة البرج والبندول</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--fg:#14231c;--muted:#5c6f66;--line:#d3ddd7;--c1:#d6453d;--c2:#c98a00;--c3:#1d8a5f;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1713;--card:#17231d;--fg:#e6f0ea;--muted:#93a89d;--line:#2a3b32;--c1:#ff6b61;--c2:#f0b429;--c3:#3ddc97;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1713;--card:#17231d;--fg:#e6f0ea;--muted:#93a89d;--line:#2a3b32;--c1:#ff6b61;--c2:#f0b429;--c3:#3ddc97;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.6 Tajawal,system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:16px 14px 32px}
+h1{font-size:22px;margin:4px 0 2px;font-weight:700}
+.sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+canvas{width:100%;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.ctl{flex:1 1 200px;min-width:150px}
+.ctl label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.ctl b{color:var(--fg);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--c3)}
+select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 12px;min-height:40px}
+button{cursor:pointer}
+button.main{background:var(--c3);border-color:var(--c3);color:#06140d;font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--c3);outline-offset:2px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-bottom:6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:420px;font-size:14px}
+th,td{padding:7px 8px;text-align:start;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted)}
+.big{font-size:20px;font-weight:700}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.warn{color:var(--c1)}
+</style>
+</head>
+<body>
+<main>
+<h1>المخمد الكتلي الذكي</h1>
+<p class="sub">ثلاثة أبراج متطابقة تتعرض للاهتزاز نفسه: بلا مخمد، ببندول ثابت الطول، وببندول ذكي يضبط طوله تلقائيًا.</p>
+
+<div class="card">
+<div class="leg">
+<span><i style="background:var(--c1)"></i>بلا مخمد</span>
+<span><i style="background:var(--c2)"></i>بندول ثابت (مضبوط على ‎1.5‎ هرتز)</span>
+<span><i style="background:var(--c3)"></i>بندول ذكي</span>
+</div>
+<canvas id="tw" height="300"></canvas>
+</div>
+
+<div class="card">
+<div class="row">
+<div class="ctl"><label>تردد البرج <b id="vf">1.50 Hz</b></label><input id="f" type="range" min="1" max="2.5" step="0.05" value="1.5"></div>
+<div class="ctl"><label>تردد الاهتزاز <b id="vfe">1.50 Hz</b></label><input id="fe" type="range" min="0.8" max="3" step="0.05" value="1.5"></div>
+<div class="ctl"><label>نسبة كتلة البندول <b id="vmu">5%</b></label><input id="mu" type="range" min="1" max="10" step="1" value="5"></div>
+</div>
+<div class="row" style="margin-top:12px">
+<div class="ctl"><select id="type" aria-label="نوع الاهتزاز" style="width:100%">
+<option value="sine">اهتزاز جيبي ثابت</option>
+<option value="sweep">مسح ترددي</option>
+<option value="free">بلا تحريك (ضربة فقط)</option></select></div>
+<button class="main" id="kick">ضربة للبرج</button>
+<button id="pause">إيقاف مؤقت</button>
+<button id="reset">إعادة</button>
+</div>
+<p class="note">جرّب تغيير تردد البرج (كأنك أضفت وزنًا عليه): البندول الثابت يفقد فعاليته، والذكي يعيد ضبط طوله.</p>
+</div>
+
+<div class="card">
+<div class="leg"><span>إزاحة قمة البرج (مم) خلال آخر ‎12‎ ثانية</span></div>
+<canvas id="ch" height="190"></canvas>
+</div>
+
+<div class="card tbl">
+<table>
+<tr><th></th><th>RMS ‎(مم)‎</th><th>أقصى إزاحة ‎(مم)‎</th><th>طول البندول</th></tr>
+<tr><td>بلا مخمد</td><td id="r0">0</td><td id="p0">0</td><td>—</td></tr>
+<tr><td>بندول ثابت</td><td id="r1">0</td><td id="p1">0</td><td id="l1">0</td></tr>
+<tr><td>بندول ذكي</td><td id="r2">0</td><td id="p2">0</td><td id="l2">0</td></tr>
+</table>
+<p style="margin:10px 0 0">تقليل الاهتزاز بالمخمد الذكي: <span class="big" id="red" style="color:var(--c3)">0%</span>
+&nbsp; التردد المقدَّر: <b id="fest">1.50</b> هرتز</p>
+<p class="note" id="rng"></p>
+<p class="note">الخوارزمية: قياس زمن الدورة من تسارع قمة البرج، ثم الطول المطلوب L = g / (2πf)²، ويتحرك المحرك نحوه بسرعة محدودة (‎20 سم/ث‎).</p>
+</div>
+</main>
+
+<script>
+const g=9.81,TWO=2*Math.PI,Z=0.015,A=0.1,L0=g/Math.pow(TWO*1.5,2);
+const $=id=>document.getElementById(id);
+let P={f:1.5,fe:1.5,mu:.05,type:'sine'},sys,t,ph,run=true,acc;
+const cols=['--c1','--c2','--c3'];
+function reset(){t=0;ph=0;acc=0;sys=[0,1,2].map(k=>({k,x:0,v:0,th:0,w:0,L:L0,fest:1.5,xp:0,lc:null,amp:0,h:[]}))}
+reset();
+function exc(dt){
+ if(P.type==='free')return 0;
+ if(P.type==='sine'){ph+=TWO*P.fe*dt;return A*Math.sin(ph)}
+ const f=0.8+2.2*((t%40)/40);ph+=TWO*f*dt;return A*Math.sin(ph);
+}
+function step(dt){
+ const ag=exc(dt),om=TWO*P.f;
+ for(const s of sys){
+  const a=-om*om*s.x-2*Z*om*s.v-ag+(s.k?P.mu*g*s.th:0);
+  if(s.k){
+   const cp=2*0.05*Math.sqrt(g/s.L);
+   const al=-(g/s.L)*s.th-cp*s.w-(a+ag)/s.L;
+   s.w+=al*dt;s.th+=s.w*dt;
+  }
+  s.v+=a*dt;s.x+=s.v*dt;
+  if(s.k===2){
+   s.amp=Math.max(Math.abs(s.x),s.amp*(1-0.5*dt));
+   if(s.xp<0&&s.x>=0&&s.amp>3e-4){
+    if(s.lc!==null){const T=t-s.lc;if(T>0.2&&T<2)s.fest+=0.4*(1/T-s.fest)}
+    s.lc=t;
+   }
+   const Lt=Math.min(.6,Math.max(.04,g/Math.pow(TWO*s.fest,2)));
+   s.L+=Math.max(-.2*dt,Math.min(.2*dt,Lt-s.L));
+  }
+  s.xp=s.x;
+ }
+ t+=dt;
+}
+function fit(c,h){const r=devicePixelRatio||1,w=c.clientWidth;if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);return[x,w,h]}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function drawTowers(){
+ const[x,W,H]=fit($('tw'),300),fg=css('--fg'),mu=css('--muted'),ln=css('--line');
+ x.clearRect(0,0,W,H);x.lineCap='round';
+ const names=['بلا مخمد','بندول ثابت','بندول ذكي'],bw=Math.min(70,W/6),th=200,by=H-44;
+ sys.forEach((s,i)=>{
+  const cx=W*(2*i+1)/6,col=css(cols[i]);
+  const off=h=>Math.max(-45,Math.min(45,s.x*900))*h;
+  x.strokeStyle=ln;x.lineWidth=6;x.beginPath();x.moveTo(cx-bw*0.9,by+4);x.lineTo(cx+bw*0.9,by+4);x.stroke();
+  x.strokeStyle=fg;x.lineWidth=2.5;
+  const pts=[0,1/3,2/3,1].map(h=>[cx+off(h),by-th*h]);
+  [-1,1].forEach(sd=>{x.beginPath();pts.forEach((p,j)=>j?x.lineTo(p[0]+sd*bw/2,p[1]):x.moveTo(p[0]+sd*bw/2,p[1]));x.stroke()});
+  pts.forEach((p,j)=>{if(j){x.lineWidth=3;x.beginPath();x.moveTo(p[0]-bw/2,p[1]);x.lineTo(p[0]+bw/2,p[1]);x.stroke()}});
+  x.fillStyle=mu;pts.forEach(p=>[-1,1].forEach(sd=>{x.beginPath();x.arc(p[0]+sd*bw/2,p[1],3.5,0,TWO);x.fill()}));
+  if(s.k){
+   const px=pts[3][0],py=pts[3][1],Lp=s.L*330,a=Math.max(-1.2,Math.min(1.2,s.th*4));
+   const ex=px+Lp*Math.sin(a),ey=py+Lp*Math.cos(a);
+   x.strokeStyle=col;x.lineWidth=1.5;x.beginPath();x.moveTo(px,py);x.lineTo(ex,ey);x.stroke();
+   x.fillStyle=col;x.beginPath();x.arc(ex,ey,5+P.mu*50,0,TWO);x.fill();
+   if(s.k===2){x.fillStyle=col;x.fillRect(px-7,py-10,14,8)}
+  }
+  x.fillStyle=col;x.font='700 14px Tajawal,sans-serif';x.textAlign='center';x.fillText(names[i],cx,H-12);
+ });
+}
+function drawChart(){
+ const[x,W,H]=fit($('ch'),190),ln=css('--line'),mu=css('--muted');
+ x.clearRect(0,0,W,H);
+ let m=2;sys.forEach(s=>s.h.forEach(v=>{m=Math.max(m,Math.abs(v))}));m=Math.ceil(m/5)*5||5;
+ const pl=34,y0=H/2;
+ x.strokeStyle=ln;x.lineWidth=1;x.fillStyle=mu;x.font='11px sans-serif';x.textAlign='right';
+ [-m,0,m].forEach(v=>{const y=y0-v/m*(H/2-8);x.beginPath();x.moveTo(pl,y);x.lineTo(W,y);x.stroke();x.fillText(v,pl-4,y+4)});
+ sys.forEach((s,i)=>{
+  x.strokeStyle=css(cols[i]);x.lineWidth=1.6;x.beginPath();
+  s.h.forEach((v,j)=>{const px=pl+(W-pl)*(j+720-s.h.length)/720,py=y0-v/m*(H/2-8);j?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+ });
+}
+function stats(){
+ const r=[],p=[];
+ sys.forEach((s,i)=>{
+  const n=s.h.slice(-300);r[i]=n.length?Math.sqrt(n.reduce((a,v)=>a+v*v,0)/n.length):0;
+  p[i]=s.h.reduce((a,v)=>Math.max(a,Math.abs(v)),0);
+  $('r'+i).textContent=r[i].toFixed(2);$('p'+i).textContent=p[i].toFixed(1);
+ });
+ $('l1').textContent=(sys[1].L*100).toFixed(1)+' سم';
+ $('l2').textContent=(sys[2].L*100).toFixed(1)+' سم';
+ $('red').textContent=r[0]>0.05?Math.max(0,Math.round((1-r[2]/r[0])*100))+'%':'—';
+ $('fest').textContent=sys[2].fest.toFixed(2);
+ const Lt=g/Math.pow(TWO*sys[2].fest,2);
+ $('rng').textContent=Lt<.04?'تنبيه: الطول المطلوب أقل من ‎4 سم‎، وهو خارج مدى المحرك. استخدم نابضًا مع كتلة منزلقة للترددات العالية.':'';
+ $('rng').className='note'+(Lt<.04?' warn':'');
+}
+let last=performance.now(),fc=0;
+function loop(now){
+ const d=Math.min(.033,(now-last)/1000);last=now;
+ if(run){
+  const n=Math.ceil(d/.001),dt=d/n;
+  for(let i=0;i<n;i++){step(dt);acc+=dt;if(acc>=1/60){acc-=1/60;sys.forEach(s=>{s.h.push(s.x*1000);if(s.h.length>720)s.h.shift()})}}
+ }
+ drawTowers();drawChart();if(++fc%6===0)stats();
+ requestAnimationFrame(loop);
+}
+const bind=(id,fn)=>$(id).addEventListener('input',e=>fn(+e.target.value));
+bind('f',v=>{P.f=v;$('vf').textContent=v.toFixed(2)+' Hz';P.fe=v;$('fe').value=v;$('vfe').textContent=v.toFixed(2)+' Hz'});
+bind('fe',v=>{P.fe=v;$('vfe').textContent=v.toFixed(2)+' Hz'});
+bind('mu',v=>{P.mu=v/100;$('vmu').textContent=v+'%'});
+$('type').onchange=e=>{P.type=e.target.value;ph=0};
+$('kick').onclick=()=>sys.forEach(s=>s.v+=0.15);
+$('pause').onclick=e=>{run=!run;e.target.textContent=run?'إيقاف مؤقت':'متابعة'};
+$('reset').onclick=reset;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
